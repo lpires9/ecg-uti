@@ -8,3 +8,6 @@ export const firebaseConfig = {
   messagingSenderId: "156547082219",
   appId: "1:156547082219:web:4b644105b4ee7a15141bae"
 };
+
+// Identificador público do login com Google, usado no iPhone e no iPad.
+export const googleClientId = "156547082219-646sqh52ukc0bjkukdt0no3f2utchn7p.apps.googleusercontent.com";

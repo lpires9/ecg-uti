@@ -1,9 +1,9 @@
-import{synth}from'./engine.js';
+import{synth}from'./engine.js';import{real}from'./real.js';
 const LAY=[['I','aVR','V1','V4'],['II','aVL','V2','V5'],['III','aVF','V3','V6']],LB={I:'DI',II:'DII',III:'DIII'},MX=8,MW=266,MH=140,RY=[20,54,88,122];
 export function trace(root){
  root.innerHTML=`<div class="paper"><canvas role="img" aria-label="ECG de 12 derivações com DII longo"></canvas></div><div class="w tools"><div class="row"><button data-z="0">Inteiro</button><button data-z="-" aria-label="Diminuir zoom">−</button><button data-z="+" aria-label="Aumentar zoom">+</button><button data-m="-.25" aria-label="Mover marca 10 ms para trás">◂ 10 ms</button><button data-m=".25" aria-label="Mover marca 10 ms para a frente">10 ms ▸</button><button data-x>Limpar compasso</button></div><p class="ms" aria-live="polite"></p></div>`;
  const box=root.firstChild,cv=box.firstChild,ms=root.querySelector('.ms');let c=null,sig,mk=false,Z=0,G=3,cal=[];
- function draw(){if(!c||!box.clientWidth)return;const fit=box.clientWidth/MW,z=Z||Math.max(fit,innerWidth<700?3:fit),d=Math.min(devicePixelRatio||1,2),W=MW*z,H=MH*z;G=z;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';
+ function draw(){if(!c||!sig||!box.clientWidth)return;const fit=box.clientWidth/MW,z=Z||Math.max(fit,innerWidth<700?3:fit),d=Math.min(devicePixelRatio||1,2),W=MW*z,H=MH*z;G=z;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';
   const x=cv.getContext('2d');x.scale(d,d);x.fillStyle='#fff3f1';x.fillRect(0,0,W,H);
   for(const[st,col,lw]of[[1,'#f7d5d3',.5],[5,'#e9a5a5',.8]]){if(st*z<2.5)continue;x.strokeStyle=col;x.lineWidth=lw;x.beginPath();for(let i=0;i<=MW;i+=st){x.moveTo(i*z,0);x.lineTo(i*z,H)}for(let i=0;i<=MH;i+=st){x.moveTo(0,i*z);x.lineTo(W,i*z)}x.stroke()}
   if(mk)marks(x,z);
@@ -21,4 +21,4 @@ export function trace(root){
  cv.onclick=e=>{const r=cv.getBoundingClientRect();if(cal.length>1)cal=[];cal.push([(e.clientX-r.left)/G,(e.clientY-r.top)/G]);draw()};
  root.querySelector('.tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{z,m}=b.dataset;if(m){if(cal.length)cal.at(-1)[0]+=+m}else if(z){const o=(box.scrollLeft+box.clientWidth/2)/G,fit=box.clientWidth/MW;Z=z==='0'?fit:Math.min(8,Math.max(fit,z==='+'?G*1.35:G/1.35));draw();box.scrollLeft=o*G-box.clientWidth/2;return}else cal=[];draw()};
  new ResizeObserver(draw).observe(box);
- return{set(k,m=false){if(k!==c){sig=synth(k);cal=[];box.scrollLeft=0}c=k;mk=m;draw()}}}
+ let n=0;return{async set(k,m=false){const id=++n;if(k!==c){c=null;let r;try{r=k.sinal?await real(k):synth(k)}catch{ms.textContent='Não foi possível abrir este traçado neste navegador.';return}if(id!==n)return;sig=r;cal=[];box.scrollLeft=0}c=k;mk=m&&!k.sinal;draw()}}}

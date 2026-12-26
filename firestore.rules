@@ -13,12 +13,13 @@ service cloud.firestore {
       allow list: if membro() && papel() in ['preceptora', 'admin'];
       // O primeiro administrador é criado no console do Firebase; o site não cria administradores.
       allow create, update: if admin() && id != email()
-        && request.resource.data.keys().hasOnly(['nome', 'papel'])
-        && request.resource.data.papel in ['residente', 'preceptora'];
+        && request.resource.data.keys().hasOnly(['nome', 'papel', 'programa'])
+        && request.resource.data.papel in ['residente', 'externo', 'preceptora'];
       allow delete: if admin() && id != email();
     }
     match /casos/{id} {
-      allow read: if membro() && (resource.data.status == 'aprovado' || papel() in ['preceptora', 'admin']);
+      // Intensiva vê todos os casos; as outras residências, só os aprovados.
+      allow read: if membro() && (resource.data.status == 'aprovado' || papel() in ['residente', 'preceptora', 'admin']);
       // Todo caso importado ou alterado volta para revisão.
       allow create, update: if admin()
         && request.resource.data.keys().hasOnly(['json', 'ordem', 'status', 'parecer'])
@@ -26,6 +27,21 @@ service cloud.firestore {
       allow update: if preceptora()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'parecer'])
         && request.resource.data.status in ['aprovado', 'corrigir'];
+    }
+    match /sinais/{id} {
+      function caso() { return /databases/$(database)/documents/casos/$(id); }
+      allow get: if membro() && (papel() in ['residente', 'preceptora', 'admin'] || get(caso()).data.status == 'aprovado');
+      // O traçado de um caso aprovado não pode ser trocado.
+      allow create, update: if admin() && request.resource.data.keys().hasOnly(['b']) && request.resource.data.b is string
+        && (!exists(caso()) || get(caso()).data.status == 'pendente');
+    }
+    match /avisos/{id} {
+      allow read: if membro() && (papel() in ['preceptora', 'admin'] || resource.data.email == email());
+      allow create: if membro() && papel() in ['residente', 'admin'] && request.resource.data.email == email()
+        && request.resource.data.keys().hasOnly(['caso', 'numero', 'email', 'nome', 'texto', 'data', 'status'])
+        && request.resource.data.status == 'aberto' && request.resource.data.texto is string && request.resource.data.texto.size() <= 1000;
+      allow update: if membro() && papel() in ['preceptora', 'admin']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'resolvido';
     }
     match /laudos/{id} {
       allow read: if membro() && (resource.data.email == email() || papel() == 'preceptora');

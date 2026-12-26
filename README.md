@@ -10,4 +10,13 @@ A página inicial mostra só o login. Casos, gabaritos, laudos e a lista de aces
 4. Em Regras, substitua tudo pelo conteúdo de `firestore.rules` e publique.
 5. Em Dados, crie a coleção `users`. O ID do documento é o seu e-mail Google em minúsculas, com os campos de texto `nome` e `papel` = `admin`.
 6. Configurações do projeto > Seus apps > Web: registre o app e copie o `firebaseConfig` para `config.js`.
-7. Entre no site, aba Administração: importe `casos-ecg.json` e libere os e-mails.
+7. Entre no site, aba Administração: importe os arquivos de casos e libere os e-mails.
+
+## Quem vê o quê
+
+- **Residente de intensiva:** todos os casos, com aviso nos não revisados, e o botão de avisar a preceptora.
+- **Residente de outra residência:** só os casos aprovados.
+- **Preceptora:** revisa casos, lê avisos e comenta laudos.
+- **Administrador:** acessos e importação. Lê os avisos, mas não os laudos dos colegas.
+
+Depois de mudar `firestore.rules`, publique o texto novo no console do Firebase: o GitHub não faz isso sozinho.

@@ -8,7 +8,7 @@ else try{
  const app=initializeApp(firebaseConfig),auth=A.getAuth(app),db=F.getFirestore(app);
  $('in').onclick=async()=>{msg('');try{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await A.signInWithPopup(auth,p)}catch(e){msg(e.code==='auth/popup-blocked'?'O navegador bloqueou a janela de login. Libere pop-ups e tente de novo.':e.code==='auth/unauthorized-domain'?'Este domínio não está autorizado no Firebase.':'O login não foi concluído. Tente de novo.')}};
  // O Safari do iPhone isola o armazenamento de outro domínio e quebra a janela do Firebase; lá o login vai direto ao Google.
- const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+ const ios=location.search==='?iphone'||/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
  let direto=false;
  if(ios&&googleClientId)try{
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=no;setTimeout(no,8000);document.head.append(s)});

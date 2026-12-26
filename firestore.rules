@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function email() { return request.auth.token.email.lower(); }
+    function ficha() { return /databases/$(database)/documents/users/$(email()); }
+    function membro() { return request.auth != null && request.auth.token.email_verified == true && exists(ficha()); }
+    function papel() { return get(ficha()).data.papel; }
+    function preceptora() { return membro() && papel() == 'preceptora'; }
+    function admin() { return membro() && papel() == 'admin'; }
+
+    match /users/{id} {
+      allow get: if membro() && (id == email() || papel() in ['preceptora', 'admin']);
+      allow list: if membro() && papel() in ['preceptora', 'admin'];
+      // O primeiro administrador é criado no console do Firebase; o site não cria administradores.
+      allow create, update: if admin() && id != email()
+        && request.resource.data.keys().hasOnly(['nome', 'papel'])
+        && request.resource.data.papel in ['residente', 'preceptora'];
+      allow delete: if admin() && id != email();
+    }
+    match /casos/{id} {
+      allow read: if membro() && (resource.data.status == 'aprovado' || papel() in ['preceptora', 'admin']);
+      // Todo caso importado ou alterado volta para revisão.
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['json', 'ordem', 'status', 'parecer'])
+        && request.resource.data.status == 'pendente';
+      allow update: if preceptora()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'parecer'])
+        && request.resource.data.status in ['aprovado', 'corrigir'];
+    }
+    match /laudos/{id} {
+      allow read: if membro() && (resource.data.email == email() || papel() == 'preceptora');
+      allow create: if membro() && request.resource.data.email == email()
+        && request.resource.data.keys().hasOnly(['email', 'nome', 'caso', 'numero', 'data', 'modo', 'certeza', 'laudo', 'diagnostico', 'acertos', 'total', 'erros', 'campos', 'segundos'])
+        && request.resource.data.laudo is string && request.resource.data.laudo.size() <= 1500;
+      allow update: if preceptora()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comentario'])
+        && request.resource.data.comentario is string && request.resource.data.comentario.size() <= 2000;
+    }
+  }
+}

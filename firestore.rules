@@ -43,12 +43,22 @@ service cloud.firestore {
       allow update: if membro() && papel() in ['preceptora', 'admin']
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'resolvido';
     }
+    // Casos de demonstração e de prova de cada módulo da trilha.
+    match /trilha/{id} {
+      allow read: if membro() && papel() != 'externo';
+      allow create, update: if membro() && papel() in ['preceptora', 'admin'] && id.matches('m[1-6]')
+        && request.resource.data.keys().hasOnly(['demo', 'prova'])
+        && request.resource.data.demo is string
+        && request.resource.data.prova is list && request.resource.data.prova.size() == 4;
+    }
     match /laudos/{id} {
       allow read: if membro() && (resource.data.email == email() || papel() == 'preceptora');
       allow create: if membro() && request.resource.data.email == email()
-        && request.resource.data.keys().hasOnly(['email', 'nome', 'caso', 'numero', 'data', 'modo', 'certeza', 'laudo', 'diagnostico', 'acertos', 'total', 'erros', 'campos', 'segundos', 'revisado'])
-        // Opcional, para aceitar laudos feitos antes deste campo e ainda não enviados.
+        && request.resource.data.keys().hasOnly(['email', 'nome', 'caso', 'numero', 'data', 'modo', 'certeza', 'laudo', 'diagnostico', 'acertos', 'total', 'erros', 'campos', 'segundos', 'revisado', 'respostas', 'trilha'])
+        // Opcionais, para aceitar laudos feitos antes destes campos e ainda não enviados.
         && (!('revisado' in request.resource.data) || request.resource.data.revisado is bool)
+        && (!('respostas' in request.resource.data) || request.resource.data.respostas is map && request.resource.data.respostas.size() <= 11)
+        && (!('trilha' in request.resource.data) || request.resource.data.trilha is map && request.resource.data.trilha.keys().hasOnly(['modulo', 'parte', 'tentativa']))
         && request.resource.data.laudo is string && request.resource.data.laudo.size() <= 1500;
       allow update: if preceptora()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comentario'])

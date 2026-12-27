@@ -1,6 +1,7 @@
 import{synth}from'./engine.js';import{real}from'./real.js';
 const LAY=[['I','aVR','V1','V4'],['II','aVL','V2','V5'],['III','aVF','V3','V6']],LB={I:'DI',II:'DII',III:'DIII'},MX=8,MW=266,MH=140,RY=[20,54,88,122];
-export function trace(root){
+// aviso(true) quando o traçado do caso pedido está na tela; aviso(false) enquanto carrega ou se falhar.
+export function trace(root,aviso=()=>{}){
  root.innerHTML=`<div class="paper"><canvas role="img" aria-label="ECG de 12 derivações com DII longo"></canvas></div><div class="w tools"><div class="row"><button data-z="0">Inteiro</button><button data-z="-" aria-label="Diminuir zoom">−</button><button data-z="+" aria-label="Aumentar zoom">+</button><button data-m="-.25" aria-label="Mover marca 10 ms para trás">◂ 10 ms</button><button data-m=".25" aria-label="Mover marca 10 ms para a frente">10 ms ▸</button><button data-x>Limpar compasso</button></div><p class="ms" aria-live="polite"></p></div>`;
  const box=root.firstChild,cv=box.firstChild,ms=root.querySelector('.ms');let c=null,sig,mk=false,Z=0,G=3,cal=[];
  function draw(){if(!c||!sig||!box.clientWidth)return;const fit=box.clientWidth/MW,z=Z||Math.max(fit,innerWidth<700?3:fit),d=Math.min(devicePixelRatio||1,2),W=MW*z,H=MH*z;G=z;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';
@@ -18,7 +19,8 @@ export function trace(root){
   const band=(a,b,col,l,dy)=>{x.fillStyle=col+'44';x.fillRect(X(a),(y-14)*z,X(b)-X(a),20*z);x.fillStyle=col;x.fillRect(X(a),(y+dy)*z,X(b)-X(a),z*.8);x.fillText(l,X(a),(y+dy+4)*z)};
   if(p)band(q-c.pr,q,'#1238c4','PR',7);band(q,q+c.qrs,'#b3123f','QRS',p?11.5:7);band(q+c.qrs,q+c.qt,'#0b6b57','',7);x.fillText('QT até aqui',X(q+c.qt)+3,(y+9)*z);
   if(c.atr==='s'){x.fillStyle='#1238c4';for(const t of sig.P)if(t>0&&t<9900)x.fillText('P',X(t+30),(y-13)*z)}}
- cv.onclick=e=>{const r=cv.getBoundingClientRect();if(cal.length>1)cal=[];cal.push([(e.clientX-r.left)/G,(e.clientY-r.top)/G]);draw()};
+ cv.onclick=e=>{if(!c)return;const r=cv.getBoundingClientRect();if(cal.length>1)cal=[];cal.push([(e.clientX-r.left)/G,(e.clientY-r.top)/G]);draw()};
  root.querySelector('.tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{z,m}=b.dataset;if(m){if(cal.length)cal.at(-1)[0]+=+m}else if(z){const o=(box.scrollLeft+box.clientWidth/2)/G,fit=box.clientWidth/MW;Z=z==='0'?fit:Math.min(8,Math.max(fit,z==='+'?G*1.35:G/1.35));draw();box.scrollLeft=o*G-box.clientWidth/2;return}else cal=[];draw()};
  new ResizeObserver(draw).observe(box);
- let n=0;return{async set(k,m=false){const id=++n;if(k!==c){c=null;let r;try{if(k.real&&!k.sinal){ms.textContent='Carregando traçado…';k.sinal=await k.load()}r=k.real?await real(k):synth(k)}catch{if(id===n)ms.textContent='Não foi possível abrir este traçado. Recarregue a página.';return}if(id!==n)return;sig=r;cal=[];box.scrollLeft=0}c=k;mk=m&&!k.real;draw()}}}
+ const limpa=()=>{c=sig=null;mk=false;cal=[];cv.width=cv.width;box.scrollLeft=0;aviso(false)},diz=t=>{ms.textContent=box.dataset.m=t};
+ let n=0;return{ok:k=>!!c&&k===c,async set(k,m=false){const id=++n;if(k!==c){limpa();let r;try{if(k.real)diz('Carregando traçado…');if(k.real&&!k.sinal)k.sinal=await k.load();r=k.real?await real(k):synth(k)}catch{if(id===n)diz('Não foi possível abrir este traçado. O caso fica bloqueado até ele abrir. Recarregue a página.');return}if(id!==n)return;sig=r;cal=[];delete box.dataset.m}c=k;mk=m&&!k.real;draw();aviso(true)}}}

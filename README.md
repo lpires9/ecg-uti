@@ -20,3 +20,22 @@ A página inicial mostra só o login. Casos, gabaritos, laudos e a lista de aces
 - **Administrador:** acessos e importação. Lê os avisos, mas não os laudos dos colegas.
 
 Depois de mudar `firestore.rules`, publique o texto novo no console do Firebase: o GitHub não faz isso sozinho.
+
+## O que conta na nota
+
+Cada laudo guarda `revisado`: `true` se o caso estava aprovado pela preceptora quando o laudo foi corrigido, `false` se não estava. Só os laudos com `true` entram em "Onde você erra" e "Erros por etapa". Os outros aparecem separados, fora da nota. Laudos anteriores a esse campo não o têm e também ficam separados. O valor não muda se o caso for revisado ou corrigido depois.
+
+## Trilha
+
+A aba Trilha tem módulos de estudo; por enquanto, só o módulo 1 (frequência e ritmo). Residentes de outras residências ainda não a veem.
+
+1. Publique o `firestore.rules` novo antes de atualizar o site. Sem ele, os laudos novos não são salvos no servidor e ficam na fila do aparelho.
+2. Na aba Trilha, o administrador ou a preceptora escolhe um caso de demonstração e quatro de prova, no quadro "Casos do módulo", e salva.
+3. A preceptora encontra os cinco em Revisar casos, no filtro "Usados na trilha". A demonstração e a prova abrem quando os cinco estiverem aprovados. A aula e a prática já funcionam antes.
+
+Cada laudo passa a guardar também:
+
+- `respostas`: o que foi marcado em cada campo, para recalcular o resultado se o caso for aprovado ou corrigido depois.
+- `trilha`: `modulo`, `parte` (`pratica` ou `prova`) e `tentativa`. Só existe nos laudos feitos na trilha.
+
+O quadro "Seus temas" usa só casos aprovados hoje e só o primeiro laudo de cada caso. Um tema fica a reforçar com dois erros ou mais nos últimos cinco casos, e sai depois de três acertos seguidos.

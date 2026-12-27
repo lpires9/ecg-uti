@@ -82,7 +82,7 @@ export function trilha({v,F,db,me,rows,col,laudo,registrar,A,casos,monta}){
   if(!c)return inicio();s={id:c.id,parte,tentativa,a:{},fin:parte==='demo'};LS.set(K,s);joga();scrollTo(0,0)}
  function joga(){const c=caso(s.id);t0=Date.now();v.className='';
   const t={demo:'Caso demonstrado',pratica:'Prática guiada',prova:'Prova'}[s.parte];
-  v.innerHTML=`<div class="w"><div class="row"><button data-a="volta">‹ Voltar ao módulo</button><b>${t}</b></div><p class="ctx">${esc(c.ctx)}</p><p class="mut">${esc(origem(c))}</p>${c.status==='aprovado'?'':'<p class="nr">Não revisado: gabarito do banco, sem aval da preceptora. Não entra no seu perfil de erros. Se discordar, avise pela aba Casos.</p>'}</div><div id="tt"></div><form class="w"></form>`;
+  v.innerHTML=`<div class="w"><div class="row"><button data-a="volta">‹ Voltar ao módulo</button><b>${t}</b></div><p class="ctx">${esc(c.ctx)}</p><p class="mut">${esc(origem(c))}</p>${c.status==='aprovado'?'':'<p class="nr">Não revisado: gabarito do banco, sem aval da preceptora. Não entra no seu perfil de erros. Se discordar, avise pela aba Casos.</p>'}</div><div class="estudo"><div id="tt" class="tr"></div><div class="lado"><form class="w"></form></div></div>`;
   $('form').onsubmit=e=>e.preventDefault();$('form').oninput=inp;T=trace($('#tt'),ok=>{const f=$('form');if(f&&s&&!s.fin)f.inert=!ok});pinta();T.set(c,s.fin&&s.parte!=='prova')}
  function pinta(){const c=caso(s.id),demo=s.parte==='demo',mostra=s.fin&&s.parte!=='prova',dis=s.fin?'disabled':'';
   const fim=!s.fin?`<button type="button" class="go" data-a="corrige">${s.parte==='prova'?'Responder':'Corrigir'}</button> <span class="mut" id="tw" aria-live="polite"></span>`:
@@ -92,7 +92,7 @@ export function trilha({v,F,db,me,rows,col,laudo,registrar,A,casos,monta}){
  function inp(e){const k=e.target.dataset.k;if(!k)return;const x=e.target.value.replace(',','.').trim();s.a[k]=x===''||isNaN(x)?'':+x;LS.set(K,s)}
  function corrige(){const c=caso(s.id);if(!T.ok(c))return;const f=[...M.ks,'cz'].filter(k=>s.a[k]==null||s.a[k]==='');if(f.length){$('#tw').textContent='Falta: '+f.map(k=>NM[k].replace('?','')).join(', ')+'.';return}
   s.fin=true;LS.set(K,s);const r=laudo(c,itens(c,M.ks,s.a),s.a,{modo:s.parte==='prova'?'plantão':'guiado',revisado:c.status==='aprovado',segundos:Math.round((Date.now()-t0)/1000),trilha:{modulo:M.n,parte:s.parte,tentativa:s.tentativa}});
-  const m=document.createElement('p'),p=registrar(r,m);pinta();$('#ts').replaceWith(m);m.className='mut';m.setAttribute('aria-live','polite');T.set(c,s.parte!=='prova');$('.res').scrollIntoView();return p}
+  const m=document.createElement('p'),p=registrar(r,m);pinta();T.atualiza();$('#ts').replaceWith(m);m.className='mut';m.setAttribute('aria-live','polite');T.set(c,s.parte!=='prova');$('.res').scrollIntoView();return p}
  v.onclick=e=>{const b=e.target.closest('button');if(!b)return;const{a,k,v:x}=b.dataset;
   if(k&&s&&!s.fin){if(!T.ok(caso(s.id)))return;s.a[k]=x;for(const o of v.querySelectorAll(`button[data-k=${k}]`))o.setAttribute('aria-pressed',o===b);LS.set(K,s)}
   else if(a==='volta')inicio();else if(a==='salva')salva();else if(a==='corrige')corrige();

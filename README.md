@@ -20,3 +20,7 @@ A página inicial mostra só o login. Casos, gabaritos, laudos e a lista de aces
 - **Administrador:** acessos e importação. Lê os avisos, mas não os laudos dos colegas.
 
 Depois de mudar `firestore.rules`, publique o texto novo no console do Firebase: o GitHub não faz isso sozinho.
+
+## O que conta na nota
+
+Cada laudo guarda `revisado`: `true` se o caso estava aprovado pela preceptora quando o laudo foi corrigido, `false` se não estava. Só os laudos com `true` entram em "Onde você erra" e "Erros por etapa". Os outros aparecem separados, fora da nota. Laudos anteriores a esse campo não o têm e também ficam separados. O valor não muda se o caso for revisado ou corrigido depois.

@@ -1,21 +1,20 @@
 import{synth}from'./engine.js';import{real}from'./real.js';
 const LAY=[['I','aVR','V1','V4'],['II','aVL','V2','V5'],['III','aVF','V3','V6']],LB={I:'DI',II:'DII',III:'DIII'},MX=8,MW=266,MH=140,RY=[20,54,88,122];
 // Compasso: cada medida tem duas marcas, na ordem do tempo. O residente é quem as posiciona; o site não aponta as ondas antes da correção.
+// O compasso mostra a medida, em ms e mm. Não mostra a FC nem preenche o laudo: isso é do residente.
 const MED={
- fc:{n:'FC',r:['R1','R2'],p:['Toque no pico de um R. Se o RR variar, conte os QRS em 10 s × 6.','Toque no R seguinte.'],v:t=>Math.round(60000/t),u:'/min'},
- pr:{n:'PR',r:['P','QRS'],p:['Toque no início da P.','Toque no início do QRS.'],v:t=>t,u:' ms'},
- qrs:{n:'QRS',r:['Início','Fim'],p:['Toque no início do QRS.','Toque no fim do QRS.'],v:t=>t,u:' ms'},
- qt:{n:'QT',r:['QRS','T'],p:['Toque no início do QRS.','Toque no fim da T.'],v:t=>t,u:' ms'},
+ rr:{n:'RR',r:['R1','R2'],p:['Toque no pico de um R.','Toque no R seguinte.']},
+ pr:{n:'PR',r:['P','QRS'],p:['Toque no início da P.','Toque no início do QRS.']},
+ qrs:{n:'QRS',r:['Início','Fim'],p:['Toque no início do QRS.','Toque no fim do QRS.']},
+ qt:{n:'QT',r:['QRS','T'],p:['Toque no início do QRS.','Toque no fim da T.']},
  livre:{n:'Livre',r:['1','2'],p:['Toque no primeiro ponto.','Toque no segundo ponto.']}};
 // aviso(true) quando o traçado do caso pedido está na tela; aviso(false) enquanto carrega ou se falhar.
 export function trace(root,aviso=()=>{}){
- root.innerHTML=`<div class="paper"><canvas role="img" aria-label="ECG de 12 derivações com DII longo"></canvas><button type="button" class="marca-c" hidden></button><button type="button" class="marca-c" hidden></button></div><canvas class="lupa" width="320" height="200" hidden aria-hidden="true"></canvas><div class="w tools"><div class="row meds" role="group" aria-label="Compasso: o que medir">${Object.entries(MED).map(([k,m])=>`<button type="button" data-med="${k}" aria-pressed="${k==='fc'}">${m.n}</button>`).join('')}</div><p class="ms" aria-live="polite"></p><div class="row"><button type="button" data-z="0" class="so-pc">Inteiro</button><button type="button" data-z="-" aria-label="Diminuir zoom">−</button><button type="button" data-z="+" aria-label="Aumentar zoom">+</button><button type="button" data-m="-.25" class="cp" aria-label="Mover marca 10 ms para trás">◂</button><button type="button" data-m=".25" class="cp" aria-label="Mover marca 10 ms para a frente">▸</button><button type="button" data-x class="cp" aria-label="Limpar compasso">✕</button><button type="button" data-usar class="go" hidden>Usar no laudo</button></div></div>`;
- const box=root.firstChild,cv=box.firstChild,pegas=[...box.querySelectorAll('.marca-c')],lupa=root.querySelector('.lupa'),ms=root.querySelector('.ms'),usar=root.querySelector('[data-usar]');
- let c=null,sig,mk=false,Z=0,G=3,larg=0,base=3,med='fc',feitas={},ativa=0,arrasta=null; // feitas[medida]=[[x,y],[x,y]], em mm
- const cal=()=>feitas[med]??=[],entre=p=>Math.round(Math.abs(p[1][0]-p[0][0])*40);
+ root.innerHTML=`<div class="paper"><canvas role="img" aria-label="ECG de 12 derivações com DII longo"></canvas><button type="button" class="marca-c" hidden></button><button type="button" class="marca-c" hidden></button></div><canvas class="lupa" width="320" height="200" hidden aria-hidden="true"></canvas><div class="w tools"><div class="row meds" role="group" aria-label="Compasso: o que medir">${Object.entries(MED).map(([k,m])=>`<button type="button" data-med="${k}" aria-pressed="${k==='rr'}">${m.n}</button>`).join('')}</div><p class="ms" aria-live="polite"></p><div class="row"><button type="button" data-z="0" class="so-pc">Inteiro</button><button type="button" data-z="-" aria-label="Diminuir zoom">−</button><button type="button" data-z="+" aria-label="Aumentar zoom">+</button><button type="button" data-m="-.25" class="cp" aria-label="Mover marca 10 ms para trás">◂</button><button type="button" data-m=".25" class="cp" aria-label="Mover marca 10 ms para a frente">▸</button><button type="button" data-x class="cp" aria-label="Limpar compasso">✕</button></div></div>`;
+ const box=root.firstChild,cv=box.firstChild,pegas=[...box.querySelectorAll('.marca-c')],lupa=root.querySelector('.lupa'),ms=root.querySelector('.ms');
+ let c=null,sig,mk=false,Z=0,G=3,larg=0,base=3,med='rr',feitas={},ativa=0,arrasta=null; // feitas[medida]=[[x,y],[x,y]], em mm
+ const cal=()=>feitas[med]??=[],dist=p=>Math.abs(p[1][0]-p[0][0]),entre=p=>`${Math.round(dist(p)*40)} ms (${vir(dist(p))} mm)`;
  const vir=(v,n=1)=>v.toFixed(n).replace('.',',');
- // Campo do laudo que recebe a medida. Só existe quando a etapa está aberta.
- const campo=()=>med==='livre'?null:root.parentElement.querySelector(`form input[data-k="${med}"]:not(:disabled)`);
  function draw(){if(!c||!sig||!box.clientWidth)return;
   // A escala inicial só muda com a largura: o teclado do celular altera a altura e não deve mexer no traçado.
   if(larg!==box.clientWidth){larg=box.clientWidth;base=innerWidth<700&&innerHeight>500?Math.max(2,Math.min(3,innerHeight*.43/MH)):0}
@@ -35,13 +34,12 @@ export function trace(root,aviso=()=>{}){
  function poe(){const p=cal(),W=MW*G;pegas.forEach((b,i)=>{b.hidden=!p[i];if(!p[i])return;b.textContent=MED[med].r[i];b.setAttribute('aria-label',`Marca ${MED[med].r[i]}. Arraste ou use as setas.`);b.classList.toggle('at',i===ativa);
    const X=p[i][0]*G,w=b.offsetWidth;b.style.left=Math.max(0,Math.min(W-w,i?X:X-w))+'px';b.style.top=box.scrollTop+box.clientHeight-b.offsetHeight-2+'px'})}
  function painel(){const p=cal(),m=MED[med];root.classList.toggle('med',!!p.length);
-  for(const b of root.querySelectorAll('[data-med]')){const k=b.dataset.med,q=feitas[k],t=q?.[1]?entre(q):0;b.setAttribute('aria-pressed',k===med);b.textContent=MED[k].n+(t&&MED[k].v?' '+MED[k].v(t):'')}
+  for(const b of root.querySelectorAll('[data-med]')){const k=b.dataset.med,q=feitas[k],t=q?.[1]?Math.round(dist(q)*40):0;b.setAttribute('aria-pressed',k===med);b.textContent=MED[k].n+(t&&k!=='livre'?' '+t:'')}
   if(!p[1])ms.textContent=m.p[p.length];
-  else{const t=entre(p);ms.textContent=med==='livre'?`${t} ms (${vir(t/40)} mm)${t>=250?`, ${Math.round(60000/t)}/min`:''} · altura ${vir(Math.abs(p[0][1]-p[1][1]))} mm`:med==='fc'?`R1–R2: ${t} ms (${vir(t/40)} mm)${t?` · FC ${m.v(t)}/min`:''}`:`${m.n}: ${t} ms (${vir(t/40)} mm)`}
-  usar.hidden=!p[1]||!entre(p)||!campo()}
- // Pico do QRS mais próximo na derivação tocada. Só na FC: nas outras medidas o ponto certo é o início ou o fim da onda.
+  else ms.textContent=med==='livre'?`${entre(p)} · altura ${vir(Math.abs(p[0][1]-p[1][1]))} mm`:`${m.n==='RR'?'R1–R2':m.n}: ${entre(p)}`}
+ // Pico do QRS mais próximo na derivação tocada. Só no RR: nas outras medidas o ponto certo é o início ou o fim da onda.
  const linha=y=>RY.reduce((a,b,i)=>Math.abs(b-y)<Math.abs(RY[a]-y)?i:a,0);
- function ima(q,raio=50){if(med!=='fc')return;const i0=Math.round((q[0]-MX)*20),l=linha(q[1]),L=l===3?'II':LAY[l][Math.max(0,Math.min(3,Math.floor(i0/1250)))],S=sig.S[L],a=Math.max(0,i0-150),v=[...S.slice(a,i0+150)].sort((x,y)=>x-y),meio=v[v.length>>1];
+ function ima(q,raio=50){if(med!=='rr')return;const i0=Math.round((q[0]-MX)*20),l=linha(q[1]),L=l===3?'II':LAY[l][Math.max(0,Math.min(3,Math.floor(i0/1250)))],S=sig.S[L],a=Math.max(0,i0-150),v=[...S.slice(a,i0+150)].sort((x,y)=>x-y),meio=v[v.length>>1];
   let m=-1,j=i0;for(let i=Math.max(0,i0-raio);i<Math.min(5000,i0+raio);i++){const h=Math.abs(S[i]-meio);if(h>m){m=h;j=i}}
   // Máximo na borda da janela não é pico: a marca fica onde o residente tocou.
   if(m>.2&&j>i0-raio&&j<i0+raio-1)q[0]=MX+j/20}
@@ -54,22 +52,22 @@ export function trace(root,aviso=()=>{}){
   const band=(a,b,col,l,dy)=>{x.fillStyle=col+'44';x.fillRect(X(a),(y-14)*z,X(b)-X(a),20*z);x.fillStyle=col;x.fillRect(X(a),(y+dy)*z,X(b)-X(a),z*.8);x.fillText(l,X(a),(y+dy+4)*z)};
   if(p)band(q-c.pr,q,'#1238c4','PR',7);band(q,q+c.qrs,'#b3123f','QRS',p?11.5:7);band(q+c.qrs,q+c.qt,'#0b6b57','',7);x.fillText('QT até aqui',X(q+c.qt)+3,(y+9)*z);
   if(c.atr==='s'){x.fillStyle='#1238c4';for(const t of sig.P)if(t>0&&t<9900)x.fillText('P',X(t+30),(y-13)*z)}}
- cv.onclick=e=>{if(!c)return;const r=cv.getBoundingClientRect(),q=[(e.clientX-r.left)/G,(e.clientY-r.top)/G],p=cal();limita(q);ima(q);
-  if(p.length<2){p.push(q);ativa=p.length-1}else{ativa=Math.abs(p[0][0]-q[0])<=Math.abs(p[1][0]-q[0])?0:1;p[ativa]=q}ordena();draw()};
+ const toque=e=>{if(!c)return;const r=cv.getBoundingClientRect(),q=[(e.clientX-r.left)/G,(e.clientY-r.top)/G],p=cal();limita(q);ima(q);
+  if(p.length<2){p.push(q);ativa=p.length-1}else{ativa=Math.abs(p[0][0]-q[0])<=Math.abs(p[1][0]-q[0])?0:1;p[ativa]=q}ordena();draw()};cv.onclick=toque;
  pegas.forEach((b,i)=>{
   b.onpointerdown=e=>{if(!c)return;e.preventDefault();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);ativa=i;arrasta={x:e.clientX+box.scrollLeft,q:cal()[i],de:cal()[i][0],mexeu:false};draw();amplia(arrasta.q)};
   b.onpointermove=e=>{if(!arrasta)return;const dx=e.clientX+box.scrollLeft-arrasta.x;if(Math.abs(dx)>2)arrasta.mexeu=true;arrasta.q[0]=arrasta.de+dx/G;limita(arrasta.q);draw();amplia(arrasta.q)};
-  b.onpointerup=b.onpointercancel=()=>{if(!arrasta)return;const{q,mexeu}=arrasta;arrasta=null;lupa.hidden=true;if(mexeu)ima(q,15);ordena();draw()};
+  // Em medida curta, o segundo toque pode cair sobre a primeira marca: sem arrastar, vale como toque no traçado.
+  b.onpointerup=b.onpointercancel=e=>{if(!arrasta)return;const{q,mexeu}=arrasta;arrasta=null;lupa.hidden=true;if(!mexeu&&e.type==='pointerup'&&cal().length<2)return toque(e);if(mexeu)ima(q,15);ordena();draw()};
   b.onkeydown=e=>{const s={ArrowLeft:-.25,ArrowRight:.25}[e.key];if(!s||!c)return;e.preventDefault();ativa=i;passo(s);pegas[ativa].focus({preventScroll:true})}});
  const passo=s=>{const q=cal()[ativa];if(!q)return;q[0]+=s;limita(q);ordena();draw()};
  box.addEventListener('scroll',poe,{passive:true});
  root.querySelector('.tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{z,m,med:k}=b.dataset;
   if(k){med=k;ativa=Math.max(0,cal().length-1)}
-  else if(b===usar){const i=campo();if(!i||!c)return;i.value=MED[med].v(entre(cal()));i.dispatchEvent(new Event('input',{bubbles:true}));draw();ms.textContent=`${MED[med].n} no laudo: ${i.value}${MED[med].u}.`;return}
   else if(m)return passo(+m);
   else if(z){const o=(box.scrollLeft+box.clientWidth/2)/G,oy=(box.scrollTop+box.clientHeight/2)/G,fit=box.clientWidth/MW;Z=z==='0'?fit:Math.min(8,Math.max(fit,z==='+'?G*1.35:G/1.35));draw();box.scrollLeft=o*G-box.clientWidth/2;box.scrollTop=oy*G-box.clientHeight/2;poe();return}
   else feitas[med]=[];
   draw()};
  new ResizeObserver(draw).observe(box);
- const limpa=()=>{c=sig=null;mk=false;feitas={};med='fc';ativa=0;usar.hidden=lupa.hidden=true;for(const b of pegas)b.hidden=true;cv.width=cv.width;box.scrollLeft=0;aviso(false)},diz=t=>{ms.textContent=box.dataset.m=t};
- let n=0;return{atualiza:()=>c&&painel(),ok:k=>!!c&&k===c,async set(k,m=false){const id=++n;if(k!==c){limpa();let r;try{if(k.real)diz('Carregando traçado…');if(k.real&&!k.sinal)k.sinal=await k.load();r=k.real?await real(k):synth(k)}catch{if(id===n)diz('Não foi possível abrir este traçado. O caso fica bloqueado até ele abrir. Recarregue a página.');return}if(id!==n)return;sig=r;delete box.dataset.m}c=k;mk=m&&!k.real;draw();aviso(true)}}}
+ const limpa=()=>{c=sig=null;mk=false;feitas={};med='rr';ativa=0;lupa.hidden=true;for(const b of pegas)b.hidden=true;cv.width=cv.width;box.scrollLeft=0;aviso(false)},diz=t=>{ms.textContent=box.dataset.m=t};
+ let n=0;return{ok:k=>!!c&&k===c,async set(k,m=false){const id=++n;if(k!==c){limpa();let r;try{if(k.real)diz('Carregando traçado…');if(k.real&&!k.sinal)k.sinal=await k.load();r=k.real?await real(k):synth(k)}catch{if(id===n)diz('Não foi possível abrir este traçado. O caso fica bloqueado até ele abrir. Recarregue a página.');return}if(id!==n)return;sig=r;delete box.dataset.m}c=k;mk=m&&!k.real;draw();aviso(true)}}}

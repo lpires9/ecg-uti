@@ -76,7 +76,7 @@ export async function start({F,db,sair,me}){
   if(k){s.a[k]=x;for(const o of v.querySelectorAll(`button[data-k=${k}]`))o.setAttribute('aria-pressed',o===b);if(x==='nm')v.querySelector('input[data-k=pr]').value='';keep();return}
   if(g==null)return;const n=+g,need=(s.mode==='p'?ST.flatMap(y=>y[1]):ST[n][1]).filter(q=>(scored(C(),q)||q==='cz'||q==='dx')&&(s.a[q]==null||s.a[q]===''));
   if(need.length){v.querySelector('#w'+n).textContent='Falta: '+need.map(q=>NM[q].replace('?','')).join(', ')+'.';return}
-  if(n===5){s.fin=true;s.rev=C().status==='aprovado';s.done=6}else s.done=n+1;keep();form();T.atualiza();if(s.fin){T.set(C(),true);save();v.querySelector('.res').scrollIntoView()}}
+  if(n===5){s.fin=true;s.rev=C().status==='aprovado';s.done=6}else s.done=n+1;keep();form();if(s.fin){T.set(C(),true);save();v.querySelector('.res').scrollIntoView()}}
  async function avisar(){const t=v.querySelector('#avt'),m=v.querySelector('#avm'),texto=t.value.trim();if(!texto){m.textContent='Escreva o que você viu.';return}m.textContent='Enviando…';try{await F.setDoc(F.doc(db,'avisos',C().id+'-'+crypto.randomUUID()),{caso:C().id,numero:C().ordem,email:me.email,nome:me.nome||'',texto,data:new Date().toLocaleString('sv-SE'),status:'aberto'});t.value='';m.textContent='Aviso enviado.'}catch{m.textContent='Não foi possível enviar.'}}
  const save=()=>{const r=laudo(C(),items(),s.a,{modo:s.mode==='g'?'guiado':'plantão',revisado:s.rev,segundos:Math.round((Date.now()-t0)/1000)}),p=registrar(r,v.querySelector('#sv'));sel();return p};
  views.redo=()=>{only=CASES.map((c,i)=>livre(c).at(-1)?.erros.length?i:-1).filter(i=>i>=0);if(!only.length){only=null;return}go('treino');open(only[0])}}

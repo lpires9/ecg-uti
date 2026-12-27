@@ -93,7 +93,7 @@ export function trilha({v,F,db,me,rows,col,laudo,registrar,A,casos,monta}){
  function inp(e){const k=e.target.dataset.k;if(!k)return;const x=e.target.value.replace(',','.').trim();s.a[k]=x===''||isNaN(x)?'':+x;LS.set(K,s)}
  function corrige(){const c=caso(s.id);if(!T.ok(c))return;const f=[...M.ks,'cz'].filter(k=>s.a[k]==null||s.a[k]==='');if(f.length){$('#tw').textContent='Falta: '+f.map(k=>NM[k].replace('?','')).join(', ')+'.';return}
   s.fin=true;LS.set(K,s);const r=laudo(c,itens(c,M.ks,s.a),s.a,{modo:s.parte==='prova'?'plantão':'guiado',revisado:c.status==='aprovado',segundos:Math.round((Date.now()-t0)/1000),trilha:{modulo:M.n,parte:s.parte,tentativa:s.tentativa}});
-  const m=document.createElement('p'),p=registrar(r,m);pinta();T.atualiza();$('#ts').replaceWith(m);m.className='mut';m.setAttribute('aria-live','polite');T.set(c,s.parte!=='prova');$('.res').scrollIntoView();return p}
+  const m=document.createElement('p'),p=registrar(r,m);pinta();$('#ts').replaceWith(m);m.className='mut';m.setAttribute('aria-live','polite');T.set(c,s.parte!=='prova');$('.res').scrollIntoView();return p}
  v.onclick=e=>{const b=e.target.closest('button');if(!b)return;const{a,k,v:x}=b.dataset;
   if(k&&s&&!s.fin){if(!T.ok(caso(s.id)))return;s.a[k]=x;for(const o of v.querySelectorAll(`button[data-k=${k}]`))o.setAttribute('aria-pressed',o===b);LS.set(K,s)}
   else if(a==='volta')inicio();else if(a==='salva')salva();else if(a==='corrige')corrige();

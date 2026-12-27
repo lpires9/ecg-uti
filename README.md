@@ -27,7 +27,9 @@ Cada laudo guarda `revisado`: `true` se o caso estava aprovado pela preceptora q
 
 ## Compasso
 
-O residente escolhe o que medir (FC, PR, QRS, QT ou Livre) e toca nos dois pontos do traçado. As marcas podem ser arrastadas, com lupa, ou movidas 10 ms por vez. Na FC, a marca encosta no pico do R mais próximo (R1 e R2). "Usar no laudo" copia a medida para o campo aberto. O site não aponta P, QRS e T antes da correção, porque isso entregaria a resposta.
+O residente escolhe o que medir (RR, PR, QRS, QT ou Livre) e toca nos dois pontos do traçado. As marcas podem ser arrastadas, com lupa, ou movidas 10 ms por vez. No RR, a marca encosta no pico do R mais próximo (R1 e R2).
+
+O compasso mostra a medida em ms e mm. Não calcula a FC, não preenche o laudo e não aponta P, QRS e T antes da correção: isso faz parte do exercício.
 
 ## Trilha
 

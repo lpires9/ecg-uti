@@ -25,6 +25,10 @@ Depois de mudar `firestore.rules`, publique o texto novo no console do Firebase:
 
 Cada laudo guarda `revisado`: `true` se o caso estava aprovado pela preceptora quando o laudo foi corrigido, `false` se não estava. Só os laudos com `true` entram em "Onde você erra" e "Erros por etapa". Os outros aparecem separados, fora da nota. Laudos anteriores a esse campo não o têm e também ficam separados. O valor não muda se o caso for revisado ou corrigido depois.
 
+## Compasso
+
+O residente escolhe o que medir (FC, PR, QRS, QT ou Livre) e toca nos dois pontos do traçado. As marcas podem ser arrastadas, com lupa, ou movidas 10 ms por vez. Na FC, a marca encosta no pico do R mais próximo (R1 e R2). "Usar no laudo" copia a medida para o campo aberto. O site não aponta P, QRS e T antes da correção, porque isso entregaria a resposta.
+
 ## Trilha
 
 A aba Trilha tem módulos de estudo; por enquanto, só o módulo 1 (frequência e ritmo). Residentes de outras residências ainda não a veem.
